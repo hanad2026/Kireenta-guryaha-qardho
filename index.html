@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Guryo Kiro — Qardho</title>
+<script>(function(){try{if(localStorage.getItem("guryo_theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}})()</script>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+body{font-family:Inter,sans-serif;background:#f3f5f4;color:#0f172a}
+.hdr{background:linear-gradient(135deg,#0b5a31,#0f6a3b 55%,#0c5832);position:relative;overflow:hidden}
+.hdr::after{content:"";position:absolute;top:-36px;right:-36px;width:210px;height:210px;opacity:.14;pointer-events:none;border-radius:9999px;background:repeating-conic-gradient(rgba(255,255,255,.65) 0 15deg,transparent 15deg 30deg)}
+.no-sb::-webkit-scrollbar{display:none}.no-sb{scrollbar-width:none}
+.price-pin{display:inline-flex;align-items:center;gap:6px;background:#fff;font-weight:800;font-size:12px;padding:6px 10px;border-radius:12px;border:1.5px solid #e2e8f0;box-shadow:0 8px 20px rgba(15,23,42,.25);white-space:nowrap;transform:translate(-50%,-100%)}
+.price-pin i{width:10px;height:10px;border-radius:9999px;background:#dc2626}
+.leaflet-popup-content-wrapper{border-radius:16px;padding:0;overflow:hidden}
+.leaflet-popup-content{margin:0!important;width:230px!important}
+.hl{box-shadow:0 0 0 2.5px #0f6a3b,0 14px 28px -10px rgba(15,106,59,.35)}
+.layer-btn{padding:6px 10px;font-size:11px;font-weight:700;color:#334155}
+.layer-btn.on{background:#0f6a3b;color:#fff}
+.pill.on{background:#e6f2ec;color:#0f6a3b;border-color:#b7dcc8;font-weight:800}
+.seg.on{background:#0f6a3b;color:#fff}
+.inp{width:100%;padding:.55rem .85rem;border-radius:.75rem;background:#f8fafc;border:1px solid #e2e8f0;font-size:.875rem;outline:none}
+.inp:focus{border-color:#0f6a3b}
+.lbl{display:block;font-size:.75rem;font-weight:700;color:#334155;margin-bottom:.25rem}
+.btn{width:100%;padding:.75rem;border-radius:.75rem;background:#0f6a3b;color:#fff;font-size:.875rem;font-weight:800;cursor:pointer}
+.btn:hover{background:#0b5a31}
+.card{background:#fff;border-radius:20px;padding:1rem;border:1px solid #e2e8f0;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.pb-nav{padding-bottom:5.5rem}
+#toast{transition:opacity .25s}
+.mt.on{background:#f59e0b;color:#fff}
+html.dark body{background:#0b1210;color:#e5e7eb}
+html.dark .bg-white,html.dark .card{background:#16201c!important}
+html.dark .card,html.dark .bg-white{color:#e5e7eb}
+html.dark .text-slate-900,html.dark .text-slate-800,html.dark .text-slate-700{color:#e5e7eb!important}
+html.dark .text-slate-600,html.dark .text-slate-500,html.dark .text-slate-400{color:#9ca3af!important}
+html.dark .border-slate-200,html.dark .border-slate-100,html.dark .inp{border-color:#26332d!important}
+html.dark .bg-slate-50,html.dark .bg-slate-100,html.dark .inp{background:#1d2923!important;color:#e5e7eb}
+html.dark .bg-\[\#e6f2ec\]{background:#12301f!important}
+html.dark .bg-\[\#f3f8f5\]{background:#12251c!important;border-color:#1f3a2b!important}
+html.dark nav{background:#111a16!important;border-color:#26332d!important}
+html.dark .price-pin{background:#16201c;color:#e5e7eb;border-color:#26332d}
+html.dark .leaflet-popup-content-wrapper,html.dark .leaflet-popup-tip{background:#16201c;color:#e5e7eb}
+html.dark .layer-btn{color:#cbd5e1}
+.row-title{display:flex;align-items:center;gap:.65rem;margin-bottom:.75rem}
+.row-ico{width:2.25rem;height:2.25rem;border-radius:.75rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+details>summary{list-style:none;cursor:pointer}details>summary::-webkit-details-marker{display:none}
+details[open] .chev{transform:rotate(180deg)}
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] hidden max-w-sm w-[92%] bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl items-center gap-2.5 text-xs font-semibold">
+  <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i><span id="toast-text"></span>
+</div>
+
+<header class="hdr text-white shadow-md sticky top-0 z-40">
+  <div class="max-w-xl mx-auto px-4 pt-4 pb-3.5 relative z-10">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h1 class="text-[22px] font-extrabold leading-[1.15] tracking-tight">Ku soo dhowoow<br>kireynta guryaha</h1>
+        <p class="text-xs text-emerald-100 font-medium mt-1.5 flex items-center gap-1.5">
+          <span>Qardho, Puntland</span>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold"><span id="db-dot" class="w-1.5 h-1.5 rounded-full bg-amber-300"></span><span id="db-label">Local</span></span>
+        </p>
+      </div>
+      <button id="quick-add" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/35 font-bold text-xs"><i class="fa-solid fa-plus"></i>Ku dar Guri</button>
+    </div>
+    <div id="search-row" class="mt-3.5 flex items-center gap-2">
+      <div class="relative flex-1">
+        <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+        <input id="q" placeholder="Ka raadi Qardho..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white text-slate-900 placeholder-slate-400 text-sm font-medium outline-none focus:ring-2 focus:ring-emerald-300">
+      </div>
+      <button id="toggle-filters" class="w-11 h-11 rounded-xl bg-white text-slate-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-sliders"></i></button>
+    </div>
+    <div id="filters" class="hidden mt-2.5 bg-white text-slate-800 rounded-2xl p-3 shadow-lg grid grid-cols-2 gap-2.5">
+      <div><label class="lbl uppercase text-[10px]">Qiimaha ugu badan ($)</label><input type="number" id="max-price" min="0" placeholder="300" class="inp"></div>
+      <div><label class="lbl uppercase text-[10px]">Qolalka jiifka</label>
+        <select id="min-beds" class="inp"><option value="0">Dhammaan</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></div>
+    </div>
+  </div>
+</header>
+
+<!-- HOME -->
+<section id="view-home" class="flex-1 w-full max-w-xl mx-auto px-3.5 pt-3.5 pb-nav space-y-3.5">
+  <div class="relative rounded-[22px] overflow-hidden border border-slate-200 shadow-sm">
+    <div id="home-map" class="w-full h-56 z-0"></div>
+    <div class="absolute top-2.5 left-2.5 z-[400] flex rounded-lg overflow-hidden bg-white shadow border border-slate-200">
+      <button class="layer-btn" data-layer="satellite">Satellite</button><button class="layer-btn" data-layer="hybrid">Hybrid</button><button class="layer-btn" data-layer="streets">Waddo</button>
+    </div>
+    <button id="home-gps" class="absolute bottom-2.5 right-2.5 z-[400] w-10 h-10 rounded-full bg-white shadow text-[#0f6a3b]"><i class="fa-solid fa-location-crosshairs"></i></button>
+  </div>
+  <div class="flex gap-2 overflow-x-auto no-sb">
+    <button class="pill on shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-200" data-cat="Dhammaan">Dhammaan</button>
+    <button class="pill shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-200" data-cat="Vila">Vila</button>
+    <button class="pill shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-200" data-cat="Apartment">Apartment</button>
+    <button class="pill shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-200" data-cat="Qolal">Qolal</button>
+    <button class="pill shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-200" data-cat="Dukaan">Dukaan</button>
+  </div>
+  <div id="listings" class="space-y-3"></div>
+  <div id="empty" class="hidden card text-center py-8">
+    <div class="w-14 h-14 mx-auto rounded-2xl bg-[#e6f2ec] text-[#0f6a3b] flex items-center justify-center text-2xl mb-3"><i class="fa-solid fa-house-circle-xmark"></i></div>
+    <p class="font-extrabold">Guri lagama helin</p>
+    <p class="text-xs text-slate-500 mt-1 mb-4">Isku day shaandhayn kale, ama noqo dulaal oo ku dar guri.</p>
+    <button id="cta-dulaal" class="btn !w-auto px-5">Noqo Dulaal</button>
+  </div>
+</section>
+
+<!-- MAP -->
+<section id="view-map" class="hidden flex-1 w-full max-w-xl mx-auto px-3.5 pt-3.5 pb-nav">
+  <div class="relative rounded-[22px] overflow-hidden border border-slate-200 shadow-sm">
+    <div id="full-map" class="w-full z-0" style="height:calc(100vh - 17rem);min-height:360px"></div>
+    <div class="absolute top-2.5 left-2.5 z-[400] flex rounded-lg overflow-hidden bg-white shadow border border-slate-200">
+      <button class="layer-btn" data-layer="satellite">Satellite</button><button class="layer-btn" data-layer="hybrid">Hybrid</button><button class="layer-btn" data-layer="streets">Waddo</button>
+    </div>
+    <span id="full-count" class="absolute top-2.5 right-2.5 z-[400] px-2.5 py-1 rounded-full bg-white shadow text-[11px] font-extrabold text-[#0f6a3b]">0 Guri</span>
+    <button id="full-gps" class="absolute bottom-2.5 right-2.5 z-[400] w-10 h-10 rounded-full bg-white shadow text-[#0f6a3b]"><i class="fa-solid fa-location-crosshairs"></i></button>
+  </div>
+</section>
+
+<!-- PROFILE -->
+<section id="view-profile" class="hidden flex-1 w-full max-w-xl mx-auto px-3.5 pt-3.5 pb-nav space-y-3.5">
+
+  <!-- Profile header -->
+  <div class="card flex items-center gap-3.5">
+    <div id="avatar" class="w-14 h-14 rounded-2xl bg-[#0f6a3b] text-white flex items-center justify-center text-xl font-black shrink-0">?</div>
+    <div class="min-w-0 flex-1">
+      <p id="prof-name" class="font-extrabold text-base truncate">Profile</p>
+      <p id="prof-phone" class="text-xs text-slate-500 truncate">Weli is-diiwaangelin</p>
+    </div>
+    <span id="role-badge" class="hidden px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[10px] font-extrabold"></span>
+  </div>
+
+  <!-- 1. Is-diiwaangelinta Dulaalka -->
+  <div class="card">
+    <div class="row-title"><div class="row-ico bg-[#e6f2ec] text-[#0f6a3b]"><i class="fa-solid fa-user-plus"></i></div>
+      <div><h2 class="font-extrabold text-sm">Is-diiwaangelinta Dulaalka</h2><p class="text-[11px] text-slate-500">Is-diiwaangeli si aad guryaha u soo geliso.</p></div></div>
+    <form id="reg-form" class="space-y-3">
+      <div><label class="lbl">Magacaaga oo buuxa *</label><input id="d-name" required class="inp" placeholder="Maxamed Cali"></div>
+      <div><label class="lbl">Telefoon / WhatsApp *</label><input id="d-phone" type="tel" required class="inp" placeholder="252907000000"></div>
+      <button class="btn">Is-diiwaangeli</button>
+    </form>
+    <div id="reg-done" class="hidden flex items-center gap-2.5 text-sm font-bold text-[#0f6a3b]"><i class="fa-solid fa-circle-check text-lg"></i><span>Waad is-diiwaangelisay — <span id="d-welcome"></span></span></div>
+    <span id="d-welcome-phone" class="hidden"></span>
+  </div>
+
+  <!-- 2. Ku dar Guri -->
+  <div class="card">
+    <div class="row-title justify-between">
+      <div class="flex items-center gap-2.5"><div class="row-ico bg-[#e6f2ec] text-[#0f6a3b]"><i class="fa-solid fa-house-medical"></i></div>
+        <div><h2 class="font-extrabold text-sm">Ku dar Guri</h2><p class="text-[11px] text-slate-500">Wuxuu galayaa <b>Sugaya</b> ilaa la hubiyo.</p></div></div>
+      <button id="toggle-form" class="shrink-0 px-3.5 py-2.5 rounded-xl bg-[#0f6a3b] text-white text-xs font-extrabold"><i class="fa-solid fa-plus mr-1"></i>Guri cusub</button>
+    </div>
+    <div id="form-wrap" class="hidden">
+      <form id="house-form" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div><label class="lbl">Cinwaanka</label><input id="p-title" class="inp" value="Guri Cusub - Qardho" required></div>
+          <div><label class="lbl">Nooca</label><select id="p-cat" class="inp"><option>Vila</option><option>Apartment</option><option>Qolal</option><option>Dukaan</option></select></div>
+          <div><label class="lbl">Qiimaha ($/bishii) *</label><input id="p-price" type="number" min="1" required class="inp" placeholder="150"></div>
+          <div><label class="lbl">Calaamadda goobta</label><input id="p-pin" class="inp" placeholder="Xaafadda..."></div>
+        </div>
+        <div class="bg-[#f3f8f5] border border-[#cde3d7] rounded-2xl p-3">
+          <p class="text-[11px] font-bold text-[#0f6a3b] mb-2">Qolalka</p>
+          <div class="grid grid-cols-4 gap-2 text-center">
+            <div><label class="text-[10px] font-bold text-slate-600">Jiif</label><input id="p-beds" type="number" min="0" value="3" class="inp !px-1 text-center"></div>
+            <div><label class="text-[10px] font-bold text-slate-600">Musqul</label><input id="p-baths" type="number" min="0" value="2" class="inp !px-1 text-center"></div>
+            <div><label class="text-[10px] font-bold text-slate-600">Fadhi</label><input id="p-living" type="number" min="0" value="1" class="inp !px-1 text-center"></div>
+            <div><label class="text-[10px] font-bold text-slate-600">Jiko</label><input id="p-kitchen" type="number" min="0" value="1" class="inp !px-1 text-center"></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div><label class="lbl">Telefoon *</label><input id="p-phone" type="tel" required class="inp" placeholder="252907000000"></div>
+          <div><label class="lbl">WhatsApp</label><input id="p-wa" type="tel" class="inp" placeholder="ikhtiyaari"></div>
+        </div>
+        <div><label class="lbl">Link sawir (ikhtiyaari)</label><input id="p-photo" type="url" class="inp" placeholder="https://..."></div>
+        <div>
+          <div class="flex justify-between mb-1"><label class="lbl !mb-0">Riix ama jiid pin-ka</label><button type="button" id="picker-gps" class="text-[11px] font-bold text-[#0f6a3b]"><i class="fa-solid fa-location-crosshairs"></i> Goobtayda</button></div>
+          <div id="picker-map" class="w-full h-44 rounded-2xl border border-slate-200 overflow-hidden"></div>
+          <input type="hidden" id="p-lat" value="9.5008"><input type="hidden" id="p-lng" value="49.0868">
+        </div>
+        <button id="submit-house" class="btn">U dir Manager-ka (Sugaya)</button>
+      </form>
+    </div>
+    <div class="flex justify-between mt-3 px-1"><h3 class="text-xs font-extrabold">Guryaha aad soo gelisay</h3><span id="d-count" class="text-xs font-bold text-slate-500">0</span></div>
+    <div id="d-list" class="space-y-2.5 mt-2"></div>
+  </div>
+
+  <!-- 3. Light / Night -->
+  <div class="card">
+    <div class="row-title"><div class="row-ico bg-amber-50 text-amber-600"><i class="fa-solid fa-circle-half-stroke"></i></div>
+      <div><h2 class="font-extrabold text-sm">Muuqaalka App-ka</h2><p class="text-[11px] text-slate-500">Dooro Iftiin ama Habeen.</p></div></div>
+    <div class="grid grid-cols-2 gap-2">
+      <button class="theme-btn seg py-2.5 rounded-xl text-xs font-bold bg-slate-50 border border-slate-200" data-theme="light"><i class="fa-solid fa-sun mr-1.5"></i>Light</button>
+      <button class="theme-btn seg py-2.5 rounded-xl text-xs font-bold bg-slate-50 border border-slate-200" data-theme="dark"><i class="fa-solid fa-moon mr-1.5"></i>Night</button>
+    </div>
+  </div>
+
+  <!-- Manager (hoos u laab) -->
+  <details class="card">
+    <summary class="flex items-center justify-between"><span class="flex items-center gap-2.5"><span class="row-ico bg-slate-900 text-white"><i class="fa-solid fa-user-shield"></i></span><span class="font-extrabold text-sm">Manager <span id="pend-badge" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px]">0</span></span></span><i class="fa-solid fa-chevron-down chev text-slate-400 text-xs transition"></i></summary>
+    <div class="mt-3 space-y-3">
+      <div id="mgr-login">
+        <form id="mgr-form" class="space-y-3">
+          <div><label class="lbl">Gmail-ka Manager-ka *</label><input id="mgr-email" type="email" required class="inp" placeholder="admin@qardho.com"></div>
+          <button class="btn !bg-slate-900">Gal</button>
+        </form>
+      </div>
+      <div id="mgr-dash" class="hidden space-y-3">
+        <div class="grid grid-cols-3 gap-1">
+          <button class="mt on py-2 rounded-xl text-[11px] font-extrabold" data-st="pending">Sugaya (<span id="c-pending">0</span>)</button>
+          <button class="mt py-2 rounded-xl text-[11px] font-extrabold text-slate-600" data-st="approved">La aqbalay (<span id="c-approved">0</span>)</button>
+          <button class="mt py-2 rounded-xl text-[11px] font-extrabold text-slate-600" data-st="rejected">La diiday (<span id="c-rejected">0</span>)</button>
+        </div>
+        <div id="mgr-list" class="space-y-3"></div>
+      </div>
+    </div>
+  </details>
+
+  <!-- Dejinta horumarsan (hoos u laab) -->
+  <details class="card">
+    <summary class="flex items-center justify-between"><span class="flex items-center gap-2.5"><span class="row-ico bg-blue-50 text-[#2563eb]"><i class="fa-solid fa-gear"></i></span><span class="font-extrabold text-sm">Dejinta horumarsan</span></span><i class="fa-solid fa-chevron-down chev text-slate-400 text-xs transition"></i></summary>
+    <div class="mt-3 space-y-4">
+      <div><label class="lbl">Gmail-ka Manager-ka</label>
+        <div class="flex gap-2"><input id="s-email" type="email" class="inp" placeholder="admin@qardho.com"><button id="save-email" class="px-4 rounded-xl bg-[#0f6a3b] text-white text-xs font-extrabold">Keydi</button></div></div>
+      <div class="space-y-2">
+        <div class="flex justify-between items-center"><label class="lbl !mb-0">Firebase Firestore</label><span id="s-db" class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-extrabold">Local Storage</span></div>
+        <textarea id="s-fb" rows="4" class="inp font-mono !text-[11px]" placeholder='{"apiKey":"...","projectId":"...","appId":"..."}'></textarea>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="fb-off" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold">Ka jar</button>
+          <button id="fb-on" class="py-2.5 rounded-xl bg-[#0f6a3b] text-white text-xs font-extrabold">Keydi & Tijaabi</button>
+        </div>
+      </div>
+      <div><label class="lbl">Nooca khariidadda</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button class="pref seg py-2.5 rounded-xl text-xs font-bold bg-slate-50 border border-slate-200" data-layer="satellite">Satellite</button>
+          <button class="pref seg py-2.5 rounded-xl text-xs font-bold bg-slate-50 border border-slate-200" data-layer="hybrid">Hybrid</button>
+          <button class="pref seg py-2.5 rounded-xl text-xs font-bold bg-slate-50 border border-slate-200" data-layer="streets">Waddo</button>
+        </div></div>
+      <button id="clear-local" class="w-full py-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-extrabold"><i class="fa-solid fa-trash-can mr-1"></i>Tirtir Guryaha Local-ka ah</button>
+    </div>
+  </details>
+
+  <!-- 4. Ka bax -->
+  <button id="logout" class="w-full py-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-extrabold"><i class="fa-solid fa-right-from-bracket mr-2"></i>Ka bax</button>
+  <p class="text-center text-[11px] text-slate-400">Guryo Kiro - Qardho • v3.1</p>
+</section>
+
+<nav class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200" style="padding-bottom:env(safe-area-inset-bottom,0)">
+  <div class="max-w-xl mx-auto grid grid-cols-3 h-16">
+    <button data-tab="home" class="nav flex flex-col items-center justify-center gap-1 text-[11px]"><i class="fa-solid fa-house text-lg"></i><span>Hoy</span></button>
+    <button data-tab="map" class="nav flex flex-col items-center justify-center gap-1 text-[11px]"><i class="fa-solid fa-map-location-dot text-lg"></i><span>Khariidad</span></button>
+    <button data-tab="profile" class="nav flex flex-col items-center justify-center gap-1 text-[11px] relative"><i class="fa-solid fa-user-tie text-lg"></i><span>Akoon</span><span id="nav-dot" class="hidden absolute top-2 right-[28%] w-2 h-2 rounded-full bg-amber-500"></span></button>
+  </div>
+</nav>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CENTER = [9.5008, 49.0868];
+const K = { h:"guryo_kiro_qardho_houses_v2", fb:"guryo_kiro_qardho_fb_config_v1", me:"guryo_kiro_qardho_manager_email_v1", ml:"guryo_kiro_qardho_manager_logged_v1", dp:"guryo_kiro_qardho_dulaal_profile_v1", ly:"guryo_kiro_qardho_map_layer_v1" };
+const TILES = { satellite:"https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}", hybrid:"https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", streets:"https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}" };
+const FB_APP = "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+const FB_FS = "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+let houses = [], db = null, fs = null, unsub = null;
+let maps = {}, picker = null, pickerMarker = null;
+let tab = "home", role = "dulaal", cat = "Dhammaan", mgrSt = "pending";
+let layer = localStorage.getItem(K.ly) || "satellite";
+let mgrEmail = localStorage.getItem(K.me) || "admin@qardho.com";
+let mgrIn = localStorage.getItem(K.ml) === "true";
+let profile = null;
+try { profile = JSON.parse(localStorage.getItem(K.dp) || "null"); } catch { profile = null; }
+
+const phoneOf = (p) => String(p || "").replace(/\D/g, "");
+const status = (s) => (["approved","rejected"].includes(s) ? s : "pending");
+const mapsLink = (h) => `https://www.google.com/maps/search/?api=1&query=${Number(h.lat) || CENTER[0]},${Number(h.lng) || CENTER[1]}`;
+const waLink = (h) => `https://wa.me/${phoneOf(h.whatsapp || h.phone)}?text=${encodeURIComponent(`Asc, waxaan xiiseynayaa ${h.title || "Guri"} ($${h.price}/bishii) - Qardho.`)}`;
+
+let tt;
+function toast(msg, bad) {
+  const t = $("toast");
+  $("toast-text").textContent = msg;
+  $("toast-icon").className = bad ? "fa-solid fa-circle-exclamation text-rose-400" : "fa-solid fa-circle-check text-emerald-400";
+  t.classList.remove("hidden"); t.classList.add("flex");
+  clearTimeout(tt);
+  tt = setTimeout(() => { t.classList.add("hidden"); t.classList.remove("flex"); }, 2800);
+}
+
+/* ---------- MAPS ---------- */
+function makeMap(id, extra = {}) {
+  const base = L.tileLayer(TILES[layer], { maxZoom: 20 });
+  const m = L.map(id, { center: CENTER, zoom: 14, zoomControl: false, layers: [base], ...extra });
+  return { m, base, mk: L.layerGroup().addTo(m) };
+}
+function setLayer(k, save) {
+  if (!TILES[k]) return;
+  layer = k;
+  if (save) localStorage.setItem(K.ly, k);
+  Object.values(maps).forEach((o) => { o.m.removeLayer(o.base); o.base = L.tileLayer(TILES[k], { maxZoom: 20 }).addTo(o.m); o.base.bringToBack(); });
+  document.querySelectorAll(".layer-btn").forEach((b) => b.classList.toggle("on", b.dataset.layer === k));
+  document.querySelectorAll(".pref").forEach((b) => b.classList.toggle("on", b.dataset.layer === k));
+}
+function drawMarkers(o, list, scroll) {
+  if (!o) return;
+  o.mk.clearLayers();
+  list.forEach((h) => {
+    const icon = L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="price-pin"><i></i><span>$${Number(h.price || 0)}/b</span></div>` });
+    const mk = L.marker([Number(h.lat) || CENTER[0], Number(h.lng) || CENTER[1]], { icon });
+    mk.bindPopup(`<div class="p-3 text-xs"><div class="font-extrabold">${esc(h.title)}</div><div class="text-[#0f6a3b] font-extrabold">$${Number(h.price || 0)} / bishii</div>
+      <div class="text-[11px] text-slate-500 mt-1">${h.beds || 0} Jiif • ${h.baths || 0} Musqul • ${h.living || 0} Fadhi • ${h.kitchen || 0} Jiko</div>
+      <div class="grid grid-cols-2 gap-1.5 mt-2.5"><a href="${mapsLink(h)}" target="_blank" rel="noopener" class="py-1.5 rounded-lg bg-[#2563eb] text-white font-bold text-center">Maps</a>
+      <a href="${waLink(h)}" target="_blank" rel="noopener" class="py-1.5 rounded-lg bg-[#16a34a] text-white font-bold text-center">WhatsApp</a></div></div>`);
+    if (scroll) mk.on("click", () => {
+      const c = $("house-" + h.id);
+      if (c) { c.scrollIntoView({ behavior: "smooth", block: "center" }); c.classList.add("hl"); setTimeout(() => c.classList.remove("hl"), 2000); }
+    });
+    mk.addTo(o.mk);
+  });
+}
+function initPicker() {
+  if (picker) return setTimeout(() => picker.invalidateSize(), 150);
+  picker = L.map("picker-map", { center: CENTER, zoom: 14, layers: [L.tileLayer(TILES[layer], { maxZoom: 20 })] });
+  pickerMarker = L.marker(CENTER, { draggable: true }).addTo(picker);
+  const set = (ll) => { $("p-lat").value = ll.lat.toFixed(6); $("p-lng").value = ll.lng.toFixed(6); };
+  pickerMarker.on("dragend", () => set(pickerMarker.getLatLng()));
+  picker.on("click", (e) => { pickerMarker.setLatLng(e.latlng); set(e.latlng); });
+  setTimeout(() => picker.invalidateSize(), 150);
+}
+function locate(map, isPicker) {
+  if (!navigator.geolocation) return toast("GPS ma taageero browser-kaagu.", true);
+  navigator.geolocation.getCurrentPosition((p) => {
+    const { latitude: a, longitude: b } = p.coords;
+    map.flyTo([a, b], 16);
+    if (isPicker && pickerMarker) { pickerMarker.setLatLng([a, b]); $("p-lat").value = a.toFixed(6); $("p-lng").value = b.toFixed(6); }
+    toast("Goobtaada waa la helay.");
+  }, () => toast("Fadlan u oggolow GPS-ka.", true));
+}
+
+/* ---------- RENDER ---------- */
+function filtered() {
+  const q = $("q").value.trim().toLowerCase(), mp = Number($("max-price").value) || 0, mb = Number($("min-beds").value) || 0;
+  return houses.filter((h) => {
+    if (status(h.status) !== "approved") return false;
+    if (cat !== "Dhammaan" && h.category !== cat) return false;
+    if (mp && Number(h.price) > mp) return false;
+    if (mb && Number(h.beds || 0) < mb) return false;
+    if (q && !`${h.title} ${h.category} ${h.pinLabel} ${h.price}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+const badge = (s) => ({ approved: `<span class="px-2.5 py-0.5 rounded-full bg-[#e6f2ec] text-[#0f6a3b] text-[10px] font-extrabold">La aqbalay</span>`, rejected: `<span class="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[10px] font-extrabold">La diiday</span>` }[status(s)] || `<span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-extrabold">Sugaya</span>`);
+const rooms = (h) => `<span><i class="fa-solid fa-bed text-slate-400 mr-1"></i>${h.beds ?? 0} Jiif</span><span><i class="fa-solid fa-bath text-slate-400 mr-1"></i>${h.baths ?? 0} Musqul</span><span><i class="fa-solid fa-couch text-slate-400 mr-1"></i>${h.living ?? 0} Fadhi</span><span><i class="fa-solid fa-utensils text-slate-400 mr-1"></i>${h.kitchen ?? 0} Jiko</span>`;
+
+function render() {
+  const list = filtered();
+  const approved = houses.filter((h) => status(h.status) === "approved");
+  const cnt = (s) => houses.filter((h) => status(h.status) === s).length;
+  $("full-count").textContent = `${approved.length} Guri`;
+  ["pending", "approved", "rejected"].forEach((s) => ($("c-" + s).textContent = cnt(s)));
+  const p = cnt("pending");
+  $("pend-badge").textContent = p; $("pend-badge").classList.toggle("hidden", !p);
+  $("nav-dot").classList.toggle("hidden", !p);
+
+  drawMarkers(maps.home, list, true);
+  drawMarkers(maps.full, approved, false);
+
+  const box = $("listings"); box.innerHTML = "";
+  $("empty").classList.toggle("hidden", list.length > 0);
+  list.forEach((h) => {
+    const a = document.createElement("article");
+    a.id = "house-" + h.id;
+    a.className = "card transition-all";
+    a.innerHTML = `
+      ${h.photoUrl ? `<div class="w-full h-44 rounded-2xl overflow-hidden mb-3 bg-slate-100"><img src="${esc(h.photoUrl)}" alt="" class="w-full h-full object-cover" onerror="this.parentElement.remove()"></div>` : ""}
+      <div class="flex items-center justify-between gap-2 mb-2"><h2 class="text-[16px] font-extrabold leading-tight">${esc(h.title)}</h2><span class="shrink-0 px-2.5 py-1 rounded-full bg-[#e6f2ec] text-[#0f6a3b] text-[11px] font-bold">${esc(h.category || "Kiro")}</span></div>
+      <div class="flex flex-wrap items-center justify-between gap-2 py-1.5">
+        <div class="flex items-baseline gap-1"><span class="text-[26px] font-black text-[#0f6a3b] leading-none">$${Number(h.price || 0)}</span><span class="text-xs font-semibold text-slate-500">/ bishii</span></div>
+        <div class="flex flex-wrap gap-x-2.5 gap-y-1 text-[11px] font-semibold text-slate-600">${rooms(h)}</div>
+      </div>
+      <p class="text-xs text-slate-500 mt-1 mb-3"><i class="fa-solid fa-location-dot text-rose-500 mr-1.5"></i>${esc(h.pinLabel || "Qardho")}</p>
+      <div class="grid grid-cols-3 gap-2">
+        <a href="tel:${phoneOf(h.phone)}" class="py-2.5 rounded-xl bg-[#0f6a3b] text-white text-xs font-bold text-center"><i class="fa-solid fa-phone mr-1"></i>Wac</a>
+        <a href="${waLink(h)}" target="_blank" rel="noopener" class="py-2.5 rounded-xl bg-white text-[#16a34a] border border-emerald-200 text-xs font-bold text-center"><i class="fa-brands fa-whatsapp mr-1"></i>WhatsApp</a>
+        <a href="${mapsLink(h)}" target="_blank" rel="noopener" class="py-2.5 rounded-xl bg-white text-[#2563eb] border border-blue-200 text-xs font-bold text-center"><i class="fa-solid fa-location-dot mr-1"></i>Maps</a>
+      </div>`;
+    box.appendChild(a);
+  });
+
+  // Dulaal's own houses
+  const mine = profile ? houses.filter((h) => h.ownerPhone === profile.phone) : [];
+  $("d-count").textContent = `${mine.length} Guri`;
+  $("d-list").innerHTML = mine.length ? mine.map((h) => `
+    <div class="card !p-3.5 flex items-center justify-between gap-3"><div class="min-w-0">
+      <div class="flex items-center gap-2"><h4 class="text-sm font-extrabold truncate">${esc(h.title)}</h4>${badge(h.status)}</div>
+      <p class="text-[11px] text-slate-500 mt-1"><b class="text-[#0f6a3b]">$${Number(h.price || 0)}/b</b> • ${esc(h.category)} • ${h.beds ?? 0} Jiif, ${h.baths ?? 0} Musqul</p></div>
+      <a href="${mapsLink(h)}" target="_blank" rel="noopener" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-blue-50 text-[#2563eb] text-[11px] font-bold"><i class="fa-solid fa-location-dot"></i> Map</a></div>`).join("")
+    : `<div class="card text-center text-xs text-slate-500">Weli guri maadan soo gelin.</div>`;
+
+  // Manager list
+  const ml = houses.filter((h) => status(h.status) === mgrSt);
+  const ml$ = $("mgr-list");
+  if (!ml.length) ml$.innerHTML = `<div class="card text-center text-xs text-slate-500">Ma jiraan guryo halkan ku jira.</div>`;
+  else {
+    ml$.innerHTML = ml.map((h) => `
+      <div class="card space-y-2.5">
+        <div class="flex justify-between gap-2"><div><h4 class="text-sm font-extrabold">${esc(h.title)}</h4><p class="text-xs font-bold text-[#0f6a3b]">$${Number(h.price || 0)} / bishii • <span class="text-slate-500 font-semibold">${esc(h.category)}</span></p></div>${badge(h.status)}</div>
+        <div class="text-[11px] font-semibold text-slate-600 flex flex-wrap gap-x-3 gap-y-1">${rooms(h)}</div>
+        <div class="flex justify-between text-xs pt-1 border-t border-slate-100"><span><i class="fa-solid fa-phone text-[#0f6a3b] mr-1"></i>${esc(h.phone)}</span><a href="${mapsLink(h)}" target="_blank" rel="noopener" class="font-bold text-[#2563eb]"><i class="fa-solid fa-location-dot text-rose-500 mr-1"></i>Eeg pin-ka</a></div>
+        <div class="flex gap-2">
+          ${mgrSt !== "approved" ? `<button data-act="approved" data-id="${h.id}" class="act flex-1 py-2.5 rounded-xl bg-[#0f6a3b] text-white text-xs font-extrabold"><i class="fa-solid fa-check mr-1"></i>Aqbal</button>` : ""}
+          ${mgrSt !== "rejected" ? `<button data-act="rejected" data-id="${h.id}" class="act flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold"><i class="fa-solid fa-xmark mr-1"></i>Diid</button>` : ""}
+        </div></div>`).join("");
+    ml$.querySelectorAll(".act").forEach((b) => b.addEventListener("click", () => setStatus(b.dataset.id, b.dataset.act)));
+  }
+}
+
+async function setStatus(id, st) {
+  try {
+    if (db) await fs.updateDoc(fs.doc(db, "houses", id), { status: st });
+    else { const h = houses.find((x) => x.id === id); if (h) { h.status = st; saveLocal(); render(); } }
+    toast(st === "approved" ? "Guriga waa la aqbalay — hadda wuu muuqdaa." : "Guriga waa la diiday.");
+  } catch (e) { console.error(e); toast("Khalad ayaa dhacay.", true); }
+}
+
+/* ---------- DATA ---------- */
+const saveLocal = () => localStorage.setItem(K.h, JSON.stringify(houses));
+function loadLocal() {
+  try { houses = JSON.parse(localStorage.getItem(K.h) || "[]"); } catch { houses = []; }
+  render();
+}
+function setDb(live) {
+  $("db-dot").className = "w-1.5 h-1.5 rounded-full " + (live ? "bg-emerald-300" : "bg-amber-300");
+  $("db-label").textContent = live ? "Firestore" : "Local";
+  $("s-db").textContent = live ? "Firebase Xiran" : "Local Storage";
+  $("s-db").className = "px-2.5 py-1 rounded-full text-[10px] font-extrabold border " + (live ? "bg-[#e6f2ec] text-[#0f6a3b] border-[#b7dcc8]" : "bg-amber-50 text-amber-700 border-amber-200");
+}
+async function connect(cfg) {
+  if (unsub) { unsub(); unsub = null; }
+  db = null;
+  if (!cfg) { setDb(false); return loadLocal(); }
+  try {
+    const [a, f] = await Promise.all([import(FB_APP), import(FB_FS)]);
+    fs = f;
+    const app = a.getApps().length ? a.getApps()[0] : a.initializeApp(cfg);
+    db = f.getFirestore(app);
+    unsub = f.onSnapshot(f.collection(db, "houses"),
+      (snap) => { houses = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((x, y) => (y.createdAtMs || 0) - (x.createdAtMs || 0)); render(); },
+      (err) => { console.error(err); toast("Firestore: ogolaansho ama xiriir ma jiro.", true); db = null; setDb(false); loadLocal(); });
+    setDb(true);
+  } catch (e) {
+    console.error(e); toast("Firebase Config sax ma aha.", true);
+    db = null; setDb(false); loadLocal();
+  }
+}
+
+/* ---------- UI STATE ---------- */
+function switchTab(t) {
+  tab = t;
+  ["home", "map", "profile"].forEach((v) => $("view-" + v).classList.toggle("hidden", v !== t));
+  $("search-row").classList.toggle("hidden", t !== "home");
+  if (t !== "home") $("filters").classList.add("hidden");
+  document.querySelectorAll(".nav").forEach((b) => { const on = b.dataset.tab === t; b.classList.toggle("text-[#0f6a3b]", on); b.classList.toggle("font-extrabold", on); b.classList.toggle("text-slate-500", !on); });
+  if (t === "home") setTimeout(() => maps.home.m.invalidateSize(), 150);
+  if (t === "map") { if (!maps.full) { maps.full = makeMap("full-map"); setLayer(layer); render(); } setTimeout(() => maps.full.m.invalidateSize(), 150); }
+  if (t === "profile" && !$("form-wrap").classList.contains("hidden")) initPicker();
+}
+function applyTheme(t){document.documentElement.classList.toggle("dark",t==="dark");localStorage.setItem("guryo_theme",t);document.querySelectorAll(".theme-btn").forEach((b)=>b.classList.toggle("on",b.dataset.theme===t));}
+function refreshAccount() {
+  const has = profile && profile.name;
+  $("reg-form").classList.toggle("hidden", !!has);
+  $("reg-done").classList.toggle("hidden", !has);
+  if (has) $("d-welcome").textContent = profile.name;
+  $("prof-name").textContent = has ? profile.name : "Profile";
+  $("prof-phone").textContent = has ? profile.phone : "Weli is-diiwaangelin";
+  $("avatar").innerHTML = has ? profile.name.trim().charAt(0).toUpperCase() : '<i class="fa-solid fa-user"></i>';
+  $("mgr-login").classList.toggle("hidden", mgrIn);
+  $("mgr-dash").classList.toggle("hidden", !mgrIn);
+  const rb = $("role-badge");
+  rb.classList.toggle("hidden", !mgrIn && !has);
+  rb.textContent = mgrIn ? "Manager" : has ? "Dulaal" : "";
+  rb.className = "px-2.5 py-1 rounded-full text-[10px] font-extrabold " + (mgrIn ? "bg-slate-900 text-white" : has ? "bg-[#e6f2ec] text-[#0f6a3b]" : "bg-slate-100 text-slate-700");
+  $("s-email").value = mgrEmail;
+  $("s-fb").value = localStorage.getItem(K.fb) || "";
+  render();
+}
+
+/* ---------- EVENTS ---------- */
+document.querySelectorAll(".nav").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+document.querySelectorAll(".theme-btn").forEach((b) => b.addEventListener("click", () => applyTheme(b.dataset.theme)));
+document.querySelectorAll(".layer-btn").forEach((b) => b.addEventListener("click", () => setLayer(b.dataset.layer, false)));
+document.querySelectorAll(".pref").forEach((b) => b.addEventListener("click", () => { setLayer(b.dataset.layer, true); toast("Nooca khariidadda waa la keydiyay."); }));
+const openForm = () => { if (!(profile && profile.name)) { toast("Marka hore is-diiwaangeli.", true); return; } $("form-wrap").classList.remove("hidden"); initPicker(); if (!$("p-phone").value) $("p-phone").value = profile.phone; $("form-wrap").scrollIntoView({ behavior: "smooth", block: "start" }); };
+const goAdd = () => { switchTab("profile"); setTimeout(openForm, 50); };
+$("quick-add").addEventListener("click", goAdd);
+$("cta-dulaal").addEventListener("click", goAdd);
+$("toggle-filters").addEventListener("click", () => $("filters").classList.toggle("hidden"));
+["q", "max-price"].forEach((i) => $(i).addEventListener("input", render));
+$("min-beds").addEventListener("change", render);
+document.querySelectorAll(".pill").forEach((p) => p.addEventListener("click", () => {
+  cat = p.dataset.cat;
+  document.querySelectorAll(".pill").forEach((x) => x.classList.toggle("on", x === p));
+  render();
+}));
+document.querySelectorAll(".mt").forEach((b) => b.addEventListener("click", () => {
+  mgrSt = b.dataset.st;
+  const col = { pending: "bg-amber-500", approved: "bg-[#0f6a3b]", rejected: "bg-rose-600" }[mgrSt];
+  document.querySelectorAll(".mt").forEach((x) => { x.className = "mt py-2 rounded-xl text-[11px] font-extrabold text-slate-600"; });
+  b.className = `mt py-2 rounded-xl text-[11px] font-extrabold text-white ${col}`;
+  render();
+}));
+$("home-gps").addEventListener("click", () => locate(maps.home.m));
+$("full-gps").addEventListener("click", () => maps.full && locate(maps.full.m));
+$("picker-gps").addEventListener("click", () => picker && locate(picker, true));
+
+$("reg-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  profile = { name: $("d-name").value.trim(), phone: $("d-phone").value.trim() };
+  if (!profile.name || !profile.phone) return;
+  localStorage.setItem(K.dp, JSON.stringify(profile));
+  $("p-phone").value = profile.phone;
+  refreshAccount(); toast(`Ku soo dhowoow, ${profile.name}!`);
+});
+$("toggle-form").addEventListener("click", () => { if (!$("form-wrap").classList.contains("hidden")) return $("form-wrap").classList.add("hidden"); openForm(); });
+
+$("house-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const v = (i) => $(i).value.trim();
+  const payload = {
+    title: v("p-title") || "Guri Cusub - Qardho", category: $("p-cat").value, price: Number(v("p-price")), pinLabel: v("p-pin"),
+    beds: Number(v("p-beds")) || 0, baths: Number(v("p-baths")) || 0, living: Number(v("p-living")) || 0, kitchen: Number(v("p-kitchen")) || 0,
+    phone: v("p-phone"), whatsapp: v("p-wa") || v("p-phone"), photoUrl: v("p-photo"),
+    lat: Number(v("p-lat")) || CENTER[0], lng: Number(v("p-lng")) || CENTER[1],
+    city: "Qardho", status: "pending", ownerPhone: profile ? profile.phone : "", createdAtMs: Date.now()
+  };
+  const btn = $("submit-house"); btn.disabled = true;
+  try {
+    if (db) await fs.addDoc(fs.collection(db, "houses"), { ...payload, createdAt: fs.serverTimestamp() });
+    else { houses.unshift({ id: "local-" + Date.now(), ...payload }); saveLocal(); render(); }
+    toast("Guriga waa loo diray Manager-ka (Sugaya).");
+    e.target.reset();
+    $("p-title").value = "Guri Cusub - Qardho"; $("p-lat").value = CENTER[0]; $("p-lng").value = CENTER[1];
+    $("p-phone").value = profile ? profile.phone : "";
+    if (pickerMarker) { pickerMarker.setLatLng(CENTER); picker.setView(CENTER, 14); }
+    $("form-wrap").classList.add("hidden");
+  } catch (err) { console.error(err); toast("Khalad ayaa dhacay markii la dirayay.", true); }
+  finally { btn.disabled = false; }
+});
+
+$("mgr-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if ($("mgr-email").value.trim().toLowerCase() === mgrEmail.trim().toLowerCase()) {
+    mgrIn = true; localStorage.setItem(K.ml, "true"); refreshAccount(); toast("Si guul ah ayaad u gashay Manager.");
+  } else toast("Gmail-kan looma oggola.", true);
+});
+$("save-email").addEventListener("click", () => {
+  const v = $("s-email").value.trim().toLowerCase();
+  if (!v.includes("@")) return toast("Fadlan geli Gmail sax ah.", true);
+  mgrEmail = v; localStorage.setItem(K.me, v); toast("Gmail-ka Manager-ka waa la keydiyay.");
+});
+$("logout").addEventListener("click", () => {
+  mgrIn = false; profile = null;
+  localStorage.removeItem(K.ml); localStorage.removeItem(K.dp);
+  $("reg-form").reset(); refreshAccount(); toast("Waad ka baxday akoonka.");
+});
+$("fb-on").addEventListener("click", () => {
+  const raw = $("s-fb").value.trim();
+  if (!raw) return toast("Fadlan ku dheji firebaseConfig.", true);
+  try { const cfg = JSON.parse(raw); localStorage.setItem(K.fb, JSON.stringify(cfg, null, 2)); connect(cfg); toast("Firebase Firestore waa la tijaabinayaa..."); }
+  catch { toast("JSON-ka firebaseConfig sax ma aha.", true); }
+});
+$("fb-off").addEventListener("click", () => { localStorage.removeItem(K.fb); $("s-fb").value = ""; connect(null); toast("Database-ka waa la jaray (Local)."); });
+
+let armed = false;
+$("clear-local").addEventListener("click", (e) => {
+  const b = e.currentTarget, orig = `<i class="fa-solid fa-trash-can mr-1"></i>Tirtir Guryaha Local-ka ah`;
+  if (!armed) { armed = true; b.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i>Riix mar kale si aad u tirtirto`; setTimeout(() => { armed = false; b.innerHTML = orig; }, 4000); return; }
+  armed = false; localStorage.removeItem(K.h);
+  if (!db) { houses = []; render(); }
+  b.innerHTML = orig; toast("Guryaha Local-ka ah waa la tirtiray.");
+});
+
+/* ---------- BOOT ---------- */
+window.addEventListener("load", () => {
+  maps.home = makeMap("home-map");
+  setLayer(layer);
+  applyTheme(localStorage.getItem("guryo_theme")||"light");
+  switchTab("home");
+  refreshAccount();
+  let cfg = null;
+  try { cfg = JSON.parse(localStorage.getItem(K.fb) || "null"); } catch { localStorage.removeItem(K.fb); }
+  connect(cfg);
+});
+</script>
+</body>
+</html>
